@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LexiQuest — английский как игра</title>
+<style>
+:root{--bg:#f4f6ff;--ink:#202447;--muted:#707695;--purple:#6857e8;--green:#23a879;--card:#fff;--line:#e8e9f4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:linear-gradient(120deg,#5546d8,#8878f5);color:white;padding:20px max(5vw,18px);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-size:23px;font-weight:900}.logo span{color:#ffe18c}.stats{display:flex;gap:8px;flex-wrap:wrap}.pill{background:#ffffff24;border:1px solid #ffffff38;padding:7px 12px;border-radius:30px;font-weight:700}
+main{max-width:1080px;margin:26px auto;padding:0 18px}.hero{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px}.hero h1{font-size:clamp(25px,4vw,36px);margin:0 0 5px}.hero p{margin:0;color:var(--muted)}.mascot{font-size:55px;background:white;border-radius:22px;padding:8px 17px}
+.panel,.tile{background:var(--card);border:1px solid var(--line);border-radius:19px;padding:18px;box-shadow:0 8px 24px #353a7009}.section-head{display:flex;justify-content:space-between;align-items:center;margin:24px 0 12px}.section-head h2{margin:0;font-size:21px}
+.levels{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.level{border:1px solid var(--line);border-radius:15px;padding:13px;background:#fff;text-align:left;color:var(--ink);cursor:pointer}.level strong{display:block;font-size:17px}.level small{color:var(--muted)}.level.current{border:2px solid var(--purple);background:#f8f7ff}.level.locked{opacity:.5;cursor:not-allowed}.level.done{border-color:#9cddc6;background:#f0fff8}
+.progress{height:9px;background:#ececf6;border-radius:20px;overflow:hidden;margin-top:10px}.progress>div{height:100%;width:0;background:linear-gradient(90deg,var(--purple),#a69bff);transition:.3s}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.tile{cursor:pointer;text-align:left;color:inherit;transition:.18s}.tile:hover{transform:translateY(-2px);border-color:#b9b1ff}.tile.active{border:2px solid var(--purple);background:#f8f7ff}.emoji{font-size:27px}.tile h3{margin:6px 0 2px;font-size:16px}.tile p{margin:0;color:var(--muted);font-size:13px}
+.lesson{margin-top:17px}.lesson-top{display:flex;justify-content:space-between;color:var(--muted);font-size:14px}.question{font-size:25px;font-weight:850;text-align:center;margin:23px 0 5px}.hint{text-align:center;color:var(--muted);margin:0 0 19px}.answers{display:grid;grid-template-columns:1fr 1fr;gap:10px}.answer{border:2px solid var(--line);background:#fff;border-radius:13px;padding:13px;text-align:left;font-size:16px;font-weight:650;cursor:pointer;color:var(--ink)}.answer:hover{border-color:var(--purple)}.answer:disabled{cursor:default}.answer.correct{border-color:var(--green);background:#eafff5}.answer.wrong{border-color:#e36c75;background:#fff0f1}.feedback{min-height:28px;text-align:center;font-weight:700;margin:14px 0}.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.btn{border:0;border-radius:13px;padding:12px 20px;font-weight:800;font-size:15px;cursor:pointer;background:var(--purple);color:white}.btn.secondary{background:#efedff;color:var(--purple)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.word-list{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.word{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.word small{color:var(--muted)}footer{text-align:center;color:var(--muted);padding:28px 15px;font-size:13px}
+@media(max-width:720px){.levels{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:repeat(2,1fr)}.answers{grid-template-columns:1fr}.word-list{grid-template-columns:1fr}.hero{align-items:flex-start}.mascot{font-size:40px}}
+@media(max-width:420px){.grid{grid-template-columns:1fr 1fr}.tile{padding:13px}}
+</style></head>
+<body>
+<header><div class="logo">🎮 <span>Lexi</span>Quest</div><div class="stats"><div class="pill">⭐ Баллы: <b id="xp">0</b></div><div class="pill">🏅 Уровень: <b id="rank">A1</b></div></div></header>
+<main>
+<section class="hero"><div><h1>Английский — это приключение!</h1><p>Открывай уровни, тренируй слова и проходи грамматические испытания.</p></div><div class="mascot">🦊</div></section>
+<div class="section-head"><h2>🗺️ Карта уровней</h2><span id="levelStatus" style="color:var(--muted);font-size:13px">Сложность заданий растёт вместе с твоим уровнем</span></div>
+<section class="panel"><div class="levels" id="levels"></div><div class="progress"><div id="levelBar"></div></div><p id="levelInfo" style="margin:9px 0 0;color:var(--muted);font-size:13px">Новый уровень открывает более сложные слова, фразы и грамматику.</p></section>
+<div class="section-head"><h2>Выбери тренировку</h2><span style="color:var(--muted);font-size:13px">5 заданий в раунде</span></div>
+<div class="grid">
+<button class="tile active" data-mode="vocab"><div class="emoji">📚</div><h3>Словарный запас</h3><p>Угадай перевод слов.</p></button>
+<button class="tile" data-mode="reverse"><div class="emoji">🔄</div><h3>Перевод</h3><p>Вспоминай английские слова.</p></button>
+<button class="tile" data-mode="phrases"><div class="emoji">💬</div><h3>Полезные фразы</h3><p>Понимай выражения.</p></button>
+<button class="tile" data-mode="grammar"><div class="emoji">🧩</div><h3>Грамматика</h3><p>Собирай правильные предложения.</p></button>
+</div>
+<section class="panel lesson" id="lesson">
+<div class="lesson-top"><span id="modeName">📚 Словарный запас</span><span>Задание <b id="count">1</b> / 5</span></div><div class="progress"><div id="bar"></div></div>
+<div class="question" id="question"></div><p class="hint" id="hint"></p><div class="answers" id="answers"></div><div class="feedback" id="feedback" aria-live="polite"></div><div class="actions"><button class="btn" id="next" disabled>Дальше →</button></div>
+</section>
+
+</main><footer>LexiQuest · Прогресс хранится в этом браузере на этом устройстве.<br><small style="font-size:11px;">Автор - Лёнчик</small></footer>
+<script>
+const levels=[
+ {id:'A1',name:'Новичок',need:0,desc:'Простые слова и базовые фразы'},
+ {id:'A2',name:'Начинающий',need:100,desc:'Повседневные темы и простая грамматика'},
+ {id:'B1',name:'Средний',need:250,desc:'Уверенное общение и времена'},
+ {id:'B2',name:'Выше среднего',need:450,desc:'Сложные конструкции и свободнее речь'},
+ {id:'C1',name:'Продвинутый',need:700,desc:'Точная и гибкая речь'},
+ {id:'C2',name:'Мастер',need:1000,desc:'Почти свободное владение'}
+];
+const data={
+ vocab:[['apple','яблоко'],['journey','путешествие'],['bright','яркий'],['quiet','тихий'],['choice','выбор'],['improve','улучшать'],['weather','погода'],['borrow','одалживать'],['careful','осторожный'],['answer','ответ']],
+ reverse:[['window','окно'],['friend','друг'],['morning','утро'],['water','вода'],['beautiful','красивый'],['learn','учиться'],['usually','обычно'],['together','вместе'],['important','важный'],['question','вопрос']],
+ phrases:[['How are you?','Как дела?'],['See you soon!','До скорой встречи!'],['I don’t know.','Я не знаю.'],['Could you help me?','Не могли бы вы мне помочь?'],['That sounds great!','Звучит здорово!'],['Take your time.','Не торопись.'],['What do you mean?','Что ты имеешь в виду?'],['I agree with you.','Я с тобой согласен.'],['Never mind.','Ничего страшного.'],['Good luck!','Удачи!']]
+};
+const grammar=[
+ {q:'She ___ a student.',h:'Выбери правильную форму глагола to be.',a:['am','is','are','be'],c:'is',why:'С she используем is: She is a student.'},
+ {q:'They ___ football every Sunday.',h:'Present Simple: they + глагол.',a:['plays','playing','play','is play'],c:'play',why:'С they в Present Simple используем начальную форму: play.'},
+ {q:'I ___ watching TV now.',h:'Действие происходит прямо сейчас.',a:['am','is','are','be'],c:'am',why:'Present Continuous: I am + глагол с -ing.'},
+ {q:'There ___ two books on the table.',h:'Существительное во множественном числе.',a:['is','are','am','be'],c:'are',why:'Two books — множественное число, поэтому are.'},
+ {q:'Yesterday we ___ to the park.',h:'Подсказка: yesterday — вчера.',a:['go','goes','went','going'],c:'went',why:'Для go в Past Simple используется неправильная форма went.'},
+ {q:'This is ___ orange.',h:'Выбери неопределённый артикль.',a:['a','an','the','—'],c:'an',why:'Перед гласным звуком в единственном числе обычно ставим an.'},
+ {q:'He has lived here ___ 2020.',h:'Для точки начала периода используем...',a:['for','since','during','at'],c:'since',why:'Since указывает на момент начала: since 2020.'},
+ {q:'If it rains, I ___ at home.',h:'First Conditional: If + Present Simple, ...',a:['stay','will stay','stayed','staying'],c:'will stay',why:'В главной части First Conditional используем will + глагол.'},
+ {q:'This book is ___ than that one.',h:'Сравнительная степень прилагательного.',a:['interesting','more interesting','most interesting','the interesting'],c:'more interesting',why:'Для длинных прилагательных сравнительная степень строится с more.'},
+ {q:'You ___ wear a seat belt.',h:'Выражение обязанности.',a:['must','might','would','could'],c:'must',why:'Must выражает сильную необходимость или обязанность.'},
+ {q:'I have never ___ to London.',h:'Present Perfect: have + третья форма.',a:['be','was','been','being'],c:'been',why:'Третья форма глагола be — been.'},
+ {q:'The letter ___ yesterday.',h:'Выбери пассивную форму в Past Simple.',a:['sent','was sent','is send','was send'],c:'was sent',why:'Пассивный залог Past Simple: was/were + третья форма.'}
+];
+const advancedData={
+ vocab:[
+  [['cat','кошка'],['book','книга'],['water','вода'],['happy','счастливый'],['house','дом'],['small','маленький'],['tree','дерево'],['school','школа'],['water','вода'],['happy','счастливый'],['family','семья'],['green','зелёный']],
+  [['appointment','встреча по записи'],['improve','улучшать'],['neighbourhood','район'],['probably','вероятно'],['instead','вместо'],['although','хотя'],['advice','совет'],['available','доступный'],['challenge','испытание'],['decision','решение'],['develop','развивать'],['experience','опыт']],
+  [['achievement','достижение'],['environment','окружающая среда'],['aware','осведомлённый'],['despite','несмотря на'],['accurate','точный'],['requirement','требование'],['approach','подход'],['benefit','польза'],['consequence','последствие'],['contribute','способствовать'],['effective','эффективный'],['establish','устанавливать']],
+  [['controversial','спорный'],['sustainable','устойчивый'],['consequently','следовательно'],['assumption','предположение'],['compelling','убедительный'],['reluctant','неохотный'],['allocate','распределять'],['arbitrary','произвольный'],['coherent','связный'],['comprehensive','всесторонний'],['diminish','уменьшать'],['emerge','возникать']],
+  [['ambiguous','двусмысленный'],['undermine','подрывать'],['inevitable','неизбежный'],['substantial','значительный'],['profound','глубокий'],['counterpart','аналог'],['albeit','хотя и'],['convey','передавать'],['dispute','спор'],['endeavour','стремление'],['feasible','осуществимый'],['forthcoming','предстоящий']],
+  [['ubiquitous','повсеместный'],['mitigate','смягчать'],['paradigm','парадигма'],['discrepancy','расхождение'],['meticulous','скрупулёзный'],['eloquent','красноречивый']]
+ ],
+ phrases:[
+  [['Good morning!','Доброе утро!'],['Thank you.','Спасибо.'],['I am fine.','У меня всё хорошо.'],['See you!','Увидимся!'],['I am sorry.','Извини.']],
+  [['Could you repeat that?','Не могли бы вы повторить?'],['I am looking for...','Я ищу...'],['It depends.','Это зависит.'],['That makes sense.','В этом есть смысл.'],['What do you recommend?','Что вы посоветуете?']],
+  [['As far as I know...','Насколько мне известно...'],['I would rather...','Я бы предпочёл...'],['To be honest...','Честно говоря...'],['It is worth considering.','Это стоит обдумать.'],['I am used to it.','Я к этому привык.']],
+  [['On the other hand...','С другой стороны...'],['The evidence suggests...','Данные свидетельствуют о...'],['I strongly disagree.','Я категорически не согласен.'],['It is likely that...','Вероятно, что...'],['Taking everything into account...','Учитывая всё...']],
+  [['It is beyond the scope of...','Это выходит за рамки...'],['A common misconception is...','Распространённое заблуждение состоит в...'],['This raises the question of...','Это поднимает вопрос о...'],['There is little justification for...','Мало оснований для...'],['To put it another way...','Иными словами...']],
+  [['Notwithstanding the drawbacks...','Несмотря на недостатки...'],['This is contingent upon...','Это зависит от...'],['The implications are far-reaching.','Последствия имеют широкий масштаб.'],['It would be remiss to ignore...','Было бы упущением не учитывать...'],['The distinction is nuanced.','Это различие имеет тонкие оттенки.']]
+ ],
+ grammar:[
+  grammar.slice(0,4),
+  grammar.slice(4,7),
+  grammar.slice(7,10),
+  grammar.slice(10,12).concat([
+   {q:'By the time we arrived, the film ___.',h:'Past Perfect: действие завершилось раньше другого прошлого действия.',a:['started','has started','had started','was starting'],c:'had started',why:'Past Perfect: had + третья форма.'},
+   {q:'She suggested ___ earlier.',h:'После suggest используется герундий.',a:['leave','to leave','leaving','left'],c:'leaving',why:'После suggest обычно используем форму с -ing.'}
+  ]),
+  [
+   {q:'Hardly ___ the meeting begun when the fire alarm rang.',h:'Инверсия после hardly.',a:['has','had','did','was'],c:'had',why:'После hardly в начале предложения используется инверсия: Hardly had...'},
+   {q:'If I ___ about the delay, I would have called.',h:'Third Conditional: условие о прошлом.',a:['knew','had known','would know','have known'],c:'had known',why:'В Third Conditional после if используется Past Perfect.'},
+   {q:'The proposal, ___ details remain unclear, was approved.',h:'Относительное местоимение для принадлежности.',a:['which','that','whose','who'],c:'whose',why:'Whose показывает принадлежность: whose details.'},
+   {q:'Not only ___ late, but he also forgot the documents.',h:'Инверсия после not only.',a:['he was','was he','he is','is he'],c:'was he',why:'После Not only в начале части предложения нужна инверсия.'},
+   {q:'I would rather you ___ me beforehand.',h:'После would rather + другое лицо используем Past Simple.',a:['tell','told','will tell','have told'],c:'told',why:'Would rather + subject + Past Simple выражает предпочтение.'}
+  ],
+  [
+   {q:'Were it not for her help, we ___ the deadline.',h:'Формальная инверсия условного предложения.',a:['miss','would miss','would have missed','had missed'],c:'would miss',why:'Were it not for = If it were not for; далее would + infinitive.'},
+   {q:'The findings are not so much conclusive ___ suggestive.',h:'Устойчивая конструкция not so much...as...',a:['than','as','but','that'],c:'as',why:'Правильная конструкция: not so much X as Y.'},
+   {q:'Scarcely had he spoken ___ the audience interrupted.',h:'Союз в конструкции scarcely...when...',a:['than','when','then','while'],c:'when',why:'Устойчивая пара: scarcely...when...'},
+   {q:'It is essential that every applicant ___ present.',h:'Сослагательное наклонение после essential that.',a:['is','be','was','will be'],c:'be',why:'В формальном английском после essential that используется базовая форма глагола.'},
+   {q:'The more carefully you plan, the ___ the outcome.',h:'Коррелятивная сравнительная конструкция.',a:['good','best','better','well'],c:'better',why:'Конструкция the more..., the better...'}
+  ]
+ ]
+};
+
+// Каждому уровню нужно не менее пяти заданий: иначе раунд
+// завершался ошибкой при переходе к следующему вопросу.
+advancedData.grammar.forEach(bank=>{
+ const used=new Set(bank.map(item=>item.q));
+ for(const item of grammar){
+   if(bank.length>=5) break;
+   if(!used.has(item.q)){bank.push(item);used.add(item.q)}
+ }
+});
+
+const translationBanks=[
+ [['dog','собака'],['milk','молоко'],['chair','стул'],['green','зелёный'],['bread','хлеб'],['family','семья'],['school','школа'],['river','река'],['happy','счастливый'],['table','стол'],['pencil','карандаш'],['summer','лето'],['window','окно'],['street','улица'],['garden','сад'],['morning','утро'],['friend','друг'],['music','музыка'],['bird','птица'],['beautiful','красивый'],['cloud','облако'],['to listen','слушать'],['to choose','выбирать'],['to travel','путешествовать']],
+ [['appointment','встреча по записи'],['neighbourhood','район'],['probably','вероятно'],['instead','вместо'],['although','хотя'],['improve','улучшать'],['advice','совет'],['available','доступный'],['behaviour','поведение'],['challenge','испытание'],['decision','решение'],['develop','развивать'],['environment','окружающая среда'],['experience','опыт'],['foreign','иностранный'],['habit','привычка'],['knowledge','знание'],['opportunity','возможность'],['purpose','цель'],['relationship','отношение'],['solution','решение'],['successful','успешный'],['throughout','на протяжении'],['valuable','ценный']],
+ [['achievement','достижение'],['accurate','точный'],['aware','осведомлённый'],['despite','несмотря на'],['requirement','требование'],['approach','подход'],['benefit','польза'],['consequence','последствие'],['contribute','способствовать'],['effective','эффективный'],['establish','устанавливать'],['evidence','доказательство'],['factor','фактор'],['impact','влияние'],['indicate','указывать'],['issue','проблема'],['maintain','поддерживать'],['occur','происходить'],['policy','политика'],['prevent','предотвращать'],['reliable','надёжный'],['significant','значительный'],['source','источник'],['tend','иметь тенденцию']],
+ [['controversial','спорный'],['sustainable','устойчивый'],['consequently','следовательно'],['assumption','предположение'],['compelling','убедительный'],['reluctant','неохотный'],['allocate','распределять'],['arbitrary','произвольный'],['coherent','связный'],['comprehensive','всесторонний'],['diminish','уменьшать'],['emerge','возникать'],['exaggerate','преувеличивать'],['fundamental','основополагающий'],['incentive','стимул'],['justify','обосновывать'],['nevertheless','тем не менее'],['outcome','результат'],['perspective','точка зрения'],['priority','приоритет'],['regulate','регулировать'],['relevant','относящийся к делу'],['retain','сохранять'],['widespread','широко распространённый']],
+ [['ambiguous','двусмысленный'],['undermine','подрывать'],['inevitable','неизбежный'],['substantial','значительный'],['profound','глубокий'],['counterpart','аналог'],['albeit','хотя и'],['convey','передавать'],['dispute','спор'],['endeavour','стремление'],['feasible','осуществимый'],['forthcoming','предстоящий'],['inherent','присущий'],['integrity','целостность'],['manifest','проявлять'],['notion','понятие'],['prevalent','распространённый'],['rational','разумный'],['subsequent','последующий'],['tentative','предварительный'],['undergo','подвергаться'],['validity','обоснованность'],['whereas','тогда как'],['yield','давать результат']],
+ [['ubiquitous','повсеместный'],['mitigate','смягчать'],['paradigm','парадигма'],['discrepancy','расхождение'],['meticulous','скрупулёзный'],['eloquent','красноречивый'],['ameliorate','улучшать'],['assiduous','прилежный'],['circumvent','обходить'],['conundrum','сложная загадка'],['ephemeral','мимолётный'],['exacerbate','усугублять'],['fastidious','щепетильный'],['idiosyncrasy','особенность'],['incongruous','несообразный'],['juxtapose','сопоставлять'],['ostensibly','по видимости'],['pervasive','всеобъемлющий'],['pragmatic','прагматичный'],['quintessential','типичный'],['reconcile','примирять'],['scrutinize','тщательно изучать'],['sporadic','эпизодический'],['unequivocal','недвусмысленный']]
+];
+
+let mode='vocab',round=[],index=0,score=0,locked=false,finished=false;
+let xp=Number(localStorage.wqxp||0),rounds=Number(localStorage.wqrounds||0);
+const $=id=>document.getElementById(id);
+function currentLevel(){let n=0;levels.forEach((l,i)=>{if(xp>=l.need)n=i});return n}
+function stats(){ $('xp').textContent=xp;$('rank').textContent=levels[currentLevel()].id;renderLevels()}
+function renderLevels(){
+ const cur=currentLevel();$('levels').innerHTML='';
+ levels.forEach((l,i)=>{const unlocked=xp>=l.need;const el=document.createElement('button');el.className='level '+(i===cur?'current ':'')+(unlocked?'':'locked ')+(i<cur?'done':'');el.disabled=!unlocked;el.innerHTML=`<strong>${unlocked?'🔓':'🔒'} ${l.id} · ${l.name}</strong><small>${l.desc}</small><small style="display:block;margin-top:5px">${l.need} XP для открытия</small>`;el.onclick=()=>{ $('levelStatus').textContent='Выбран уровень '+l.id;$('levelInfo').textContent=l.desc+' · Продолжай тренироваться, чтобы перейти дальше.'};$('levels').appendChild(el)});
+ const next=levels[cur+1];const start=levels[cur].need;const pct=next?Math.min(100,(xp-start)/(next.need-start)*100):100;$('levelBar').style.width=pct+'%';$('levelInfo').textContent=next?`${Math.max(0,next.need-xp)} XP до уровня ${next.id}. Следующая ступень: ${next.name}.`:'Поздравляем! Ты открыл максимальный уровень.';
+}
+function shuffle(a){
+ const result=[...a];
+ for(let i=result.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1));
+   [result[i],result[j]]=[result[j],result[i]];
+ }
+ return result;
+}
+
+function pickFreshRound(source,kind,tier){
+ // Версия v2 отделяет новую историю от старых сохранений,
+ // которые могли содержать некорректный список заданий.
+ const historyKey='lexi_seen_v2_'+kind+'_'+tier;
+ const lastKey='lexi_last_v2_'+kind+'_'+tier;
+ const keyOf=item=>kind==='grammar'?item.q:item[0];
+
+ let seen=[],last=[];
+ try{
+   const saved=JSON.parse(localStorage.getItem(historyKey)||'[]');
+   if(Array.isArray(saved))seen=saved;
+ }catch(e){}
+ try{
+   const saved=JSON.parse(localStorage.getItem(lastKey)||'[]');
+   if(Array.isArray(saved))last=saved;
+ }catch(e){}
+
+ const uniqueSource=[...new Map(source.map(item=>[keyOf(item),item])).values()];
+ if(uniqueSource.length<5) return shuffle(uniqueSource);
+
+ let fresh=uniqueSource.filter(item=>!seen.includes(keyOf(item)));
+
+ // Когда в текущем цикле осталось меньше пяти слов,
+ // начинаем новый цикл, исключая слова предыдущего раунда.
+ if(fresh.length<5){
+   const notInLast=uniqueSource.filter(item=>!last.includes(keyOf(item)));
+   fresh=notInLast.length>=5?notInLast:uniqueSource;
+   seen=[];
+ }
+
+ const chosen=shuffle(fresh).slice(0,5);
+ const chosenKeys=chosen.map(keyOf);
+
+ // Сохраняем весь использованный набор текущего цикла.
+ const updated=[...new Set(seen.concat(chosenKeys))];
+ localStorage.setItem(historyKey,JSON.stringify(updated));
+ localStorage.setItem(lastKey,JSON.stringify(chosenKeys));
+
+ return chosen;
+}
+function start(m=mode){
+ mode=m;
+ const tier=currentLevel();
+ const source=mode==='grammar'?advancedData.grammar[tier]:(mode==='vocab'?advancedData.vocab[tier]:(mode==='phrases'?advancedData.phrases[tier]:translationBanks[tier]));
+ round=pickFreshRound(source,mode,tier);index=0;score=0;locked=false;finished=false;
+ document.querySelectorAll('.tile').forEach(t=>t.classList.toggle('active',t.dataset.mode===mode));
+ $('lesson').classList.add('show');$('modeName').textContent=({vocab:'📚 Словарный запас',reverse:'🔄 Перевод на английский',phrases:'💬 Полезные фразы',grammar:'🧩 Грамматическое испытание'})[mode];render();
+}
+function render(){
+ locked=false;const item=round[index];$('count').textContent=index+1;$('bar').style.width=(index/5*100)+'%';
+ if(mode==='grammar'){$('question').textContent=item.q;$('hint').textContent=item.h}
+ else{$('question').textContent=mode==='reverse'?item[1]:item[0];$('hint').textContent=mode==='reverse'?'Выбери английский вариант':'Выбери правильный перевод'}
+ const correct=mode==='grammar'?item.c:(mode==='reverse'?item[0]:item[1]);
+ const tier=currentLevel();
+ const activeWords=mode==='vocab'?advancedData.vocab[tier]:(mode==='phrases'?advancedData.phrases[tier]:translationBanks[tier]);
+ const pool=mode==='grammar'?item.a.filter(x=>x!==correct):shuffle(activeWords.filter(x=>x!==item)).slice(0,3).map(x=>mode==='reverse'?x[0]:x[1]);
+ const choices=mode==='grammar'?shuffle([...item.a]):shuffle([correct,...pool]);$('answers').innerHTML='';
+ choices.forEach(c=>{const b=document.createElement('button');b.className='answer';b.textContent=c;b.onclick=()=>choose(b,c,correct);$('answers').appendChild(b)});
+ $('feedback').textContent='';$('next').disabled=true;$('next').textContent=index===4?'Завершить раунд':'Дальше →';
+}
+function choose(btn,choice,correct){
+ if(locked)return;locked=true;const ok=choice===correct;
+ document.querySelectorAll('.answer').forEach(b=>{b.disabled=true;if(b.textContent===correct)b.classList.add('correct')});if(!ok)btn.classList.add('wrong');
+ if(ok){score++;xp+=5;$('feedback').textContent='Верно! +5 баллов ✨';$('feedback').style.color='var(--green)'}else{xp=Math.max(0,xp-5);$('feedback').textContent='Неверно! −5 баллов. Правильный ответ: '+correct;$('feedback').style.color='#c45561'}
+ if(mode==='grammar')$('feedback').textContent+=(ok?' ':' ')+round[index].why;
+ localStorage.wqxp=xp;stats();$('next').disabled=false;
+}
+function finish(){
+ finished=true;rounds++;localStorage.wqrounds=rounds;stats();$('bar').style.width='100%';$('question').textContent='Раунд завершён! 🎉';$('hint').textContent=`Правильных ответов: ${score} из 5`;$('answers').innerHTML='';const pointsEarned=score*5-(5-score)*5;$('feedback').textContent=`Результат раунда: ${pointsEarned>0?'+':''}${pointsEarned} баллов. ${score>=4?'Отличный результат!':'Продолжай тренироваться — всё получится!'}`;$('feedback').style.color=pointsEarned>0?'#168653':(pointsEarned<0?'#c62836':'var(--muted)');$('next').textContent='Играть ещё раз';$('next').disabled=false;
+}
+$('next').onclick=()=>{if(finished){start(mode);return}if(!locked)return;if(index<4){index++;render()}else finish()};
+document.querySelectorAll('.tile').forEach(t=>t.addEventListener('click',()=>start(t.dataset.mode)));
+stats();start('vocab');
+</script></body></html>
